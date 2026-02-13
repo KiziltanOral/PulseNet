@@ -1,0 +1,115 @@
+﻿@model List<PulseNet.Application.DTOs.ScanResultDto>
+
+@{
+    ViewData["Title"] = "Scan";
+}
+
+<h2>Subnet Scan</h2>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card mb-4">
+    <div class="card-header">
+        <strong>Yeni Scan Başlat</strong>
+    </div>
+    <div class="card-body">
+        <form asp-controller="Scan" asp-action="Start" method="post">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-7">
+                    <label class="form-label">Subnet CIDR</label>
+                    <input type="text" name="Subnet" class="form-control" placeholder="192.168.1.0/24" required />
+                </div>
+                <div class="col-md-5">
+                    <button type="submit" class="btn btn-primary w-100">Scan Başlat</button>
+                </div>
+            </div>
+            <div class="mt-3">
+                <a class="text-decoration-none" data-bs-toggle="collapse" href="#advancedSettings" role="button">
+                    ⚙️ Gelişmiş Ayarlar
+                </a>
+                <div class="collapse mt-2" id="advancedSettings">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Concurrency</label>
+                            <input type="number" name="Concurrency" class="form-control" value="50" min="1" max="255" />
+                            <small class="text-muted">Aynı anda kaç IP'ye ping atılacak</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Timeout (ms)</label>
+                            <input type="number" name="TimeoutMs" class="form-control" value="1000" min="100" max="10000" />
+                            <small class="text-muted">Her IP için maksimum bekleme süresi</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <strong>Scan Geçmişi</strong>
+    </div>
+    <div class="card-body">
+        @if (Model.Any())
+        {
+            <table class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>Subnet</th>
+                        <th>Durum</th>
+                        <th>Başlangıç</th>
+                        <th>Bitiş</th>
+                        <th>Cihaz Sayısı</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var scan in Model)
+                    {
+                        <tr>
+                            <td>@scan.Subnet</td>
+                            <td>
+                                @switch (scan.Status)
+                                {
+                                    case PulseNet.Domain.Enums.ScanStatus.Completed:
+                                        <span class="badge bg-success">Tamamlandı</span>
+                                        break;
+                                    case PulseNet.Domain.Enums.ScanStatus.Running:
+                                        <span class="badge bg-warning">Çalışıyor</span>
+                                        break;
+                                    case PulseNet.Domain.Enums.ScanStatus.Failed:
+                                        <span class="badge bg-danger">Başarısız</span>
+                                        break;
+                                    default:
+                                        <span class="badge bg-secondary">Bekliyor</span>
+                                        break;
+                                }
+                            </td>
+                            <td>@scan.StartedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")</td>
+                            <td>@(scan.FinishedAt?.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss") ?? "-")</td>
+                            <td>@scan.DeviceCount</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <p class="text-muted">Henüz scan yapılmadı.</p>
+        }
+    </div>
+</div>

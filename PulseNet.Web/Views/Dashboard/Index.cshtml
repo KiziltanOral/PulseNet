@@ -1,0 +1,128 @@
+﻿@model PulseNet.Application.DTOs.DashboardDto
+
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<h2>Dashboard</h2>
+
+<!-- KPI Kartları -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title text-muted">Toplam Cihaz</h5>
+                <h2>@Model.TotalDevices</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title text-muted">Son Scan Cihaz</h5>
+                <h2>@Model.LastScanDeviceCount</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title text-muted">Yeni Cihaz</h5>
+                <h2 class="text-success">@Model.NewDeviceCount</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title text-muted">Unknown Vendor</h5>
+                <h2 class="text-warning">@Model.UnknownVendorCount</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Grafikler -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header">
+                <strong>Vendor Dağılımı (İlk 10)</strong>
+            </div>
+            <div class="card-body">
+                <canvas id="vendorChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header">
+                <strong>Yeni Cihaz Trendi (Son 14 Gün)</strong>
+            </div>
+            <div class="card-body">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Vendor Pie Chart
+        var vendorLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.VendorDistribution.Select(v => v.Vendor)));
+        var vendorData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.VendorDistribution.Select(v => v.Count)));
+
+        new Chart(document.getElementById('vendorChart'), {
+            type: 'pie',
+            data: {
+                labels: vendorLabels,
+                datasets: [{
+                    data: vendorData,
+                    backgroundColor: [
+                        '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF',
+                        '#FF9F40', '#C9CBCF', '#7BC8A4', '#E7E9ED', '#76D7C4'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+
+        // Trend Line Chart
+        var trendLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DailyTrends.Select(t => t.Date.ToString("dd.MM"))));
+        var trendData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DailyTrends.Select(t => t.NewDeviceCount)));
+
+        new Chart(document.getElementById('trendChart'), {
+            type: 'line',
+            data: {
+                labels: trendLabels,
+                datasets: [{
+                    label: 'Yeni Cihaz',
+                    data: trendData,
+                    borderColor: '#36A2EB',
+                    backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+}
